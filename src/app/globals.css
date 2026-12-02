@@ -27,6 +27,30 @@
   font-weight: 400;
   font-display: swap;
 }
+
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("../fonts/local/OpenDyslexic-Bold.otf") format("opentype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("../fonts/local/OpenDyslexic-Italic.otf") format("opentype");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("../fonts/local/OpenDyslexic-BoldItalic.otf") format("opentype");
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+}
 /* For accessibility settings when user changes font-family */
 html[data-font="dyslexic"] body,
 html[data-font="dyslexic"] body * {
@@ -184,7 +208,8 @@ html.dark[data-enhanced-focus="true"] :focus-visible {
   --muted-foreground: oklch(0.708 0 0);
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
+  /* dm brand orange: 4.95:1 on the dark card (#383838); the old red was 4.05:1. */
+  --destructive: var(--dm-brand-orange);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
@@ -230,52 +255,8 @@ html.dark[data-enhanced-focus="true"] :focus-visible {
     text-decoration: underline;
     cursor: pointer;
   }
-}
-
-@layer components {
-  .btn-on-bg {
-    background-color: var(--brand-red);
-    color: #ffffff;
-    border: 5px solid transparent;
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+      cursor: pointer;
   }
-  .dark .btn-on-bg {
-    background-color: var(--dm-brand-red);
-    color: #ffffff;
-    border-color: 5px solid transparent;
-  }
-  .btn-on-bg:hover {
-    background-color: var(--brand-pink);
-    border-color: var(--brand-red);
-  }
-  .dark .btn-on-bg:hover {
-    background-color: var(--dm-brand-pink);
-    border-color: var(--dm-brand-red);
-  }
-  .btn-on-card {
-    background-color: var(--brand-yellow);
-    color: #000000;
-    border: 5px solid var(--brand-orange);
-  }
-  .dark .btn-on-card {
-    background-color: var(--dm-brand-yellow);
-    color: #ffffff;
-    border: 5px solid var(--dm-brand-orange);
-  }
-  .btn-on-card:hover {
-    background-color: var(--brand-orange);
-    border-color: var(--brand-brown);
-  }
-  .dark .btn-on-card:hover {
-    background-color: var(--dm-brand-orange);
-    border-color: var(--dm-brand-brown);
-  }
-}
-
-.not-found {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100vh;
-  text-align: center;
 }

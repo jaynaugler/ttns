@@ -11,7 +11,11 @@ import {
   useJourneyProgress,
 } from "@/lib/journey-progress";
 
-import type { CareerMatch, MatchResponse } from "@/types/careers";
+import type {
+  CareerMatch,
+  MatchResponse,
+  PinnedCareerMatch,
+} from "@/types/careers";
 
 const DEFAULT_ALPHA = 0.3;
 const PAGE_SIZE = 10;
@@ -52,7 +56,7 @@ function SkillBadges({
 
   if (skills.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">No skills to display.</p>
+      <p className="text-sm text-foreground/70">No skills to display.</p>
     );
   }
 
@@ -77,6 +81,7 @@ function CareerCard({
   pickNumber,
   canPickMore,
   onTogglePick,
+  pinLine,
 }: {
   career: CareerMatch;
   rank: number;
@@ -85,6 +90,10 @@ function CareerCard({
   // False when 3 careers are already picked (so this box can't be checked).
   canPickMore: boolean;
   onTogglePick: (code: string) => void;
+  // Set for a saved pick pinned from an earlier search: replaces the
+  // "Recommendation #N" line (an unranked pick reads as
+  // "No longer in your top 10", a ranked one as "Ranked #N ...").
+  pinLine?: string;
 }) {
   const selected = pickNumber !== null;
   const disabled = !selected && !canPickMore;
@@ -102,15 +111,15 @@ function CareerCard({
       {/* Career title and match score */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-primary dark:text-[var(--dm-brand-pink)]">
-            Recommendation #{rank}
+          <p className="text-sm font-bold text-primary dark:text-[var(--dm-brand-yellow)]">
+            {pinLine ?? `Recommendation #${rank}`}
           </p>
 
           <h2 className="mt-1 text-xl font-bold text-foreground">
             {career.title}
           </h2>
 
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-foreground/70">
             NOC: {career.code}
           </p>
         </div>
@@ -125,7 +134,7 @@ function CareerCard({
             }
             className={`flex items-center gap-2 text-sm font-semibold ${
               disabled
-                ? "cursor-not-allowed text-muted-foreground opacity-60"
+                ? "cursor-not-allowed text-foreground/70 opacity-60"
                 : "cursor-pointer text-foreground"
             }`}
           >
@@ -141,10 +150,10 @@ function CareerCard({
           </label>
 
           <div>
-            <p className="text-3xl font-bold text-primary dark:text-[var(--dm-brand-pink)]">
+            <p className="text-3xl font-bold text-primary dark:text-[var(--dm-brand-yellow)]">
               {formatPercentage(career.matchPercentage)}
             </p>
-            <p className="text-xs text-muted-foreground">Skill overlap</p>
+            <p className="text-xs text-foreground/70">Skill overlap</p>
           </div>
         </div>
       </div>
@@ -152,7 +161,7 @@ function CareerCard({
       {/* Matching progress bar */}
       <div className="mt-4 h-3 overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full rounded-full bg-primary dark:bg-[var(--dm-brand-pink)] transition-all"
+          className="h-full rounded-full bg-primary dark:bg-[var(--dm-brand-yellow)] transition-all"
           style={{
             width: `${Math.max(0, Math.min(100, career.matchPercentage))}%`,
           }}
@@ -162,37 +171,37 @@ function CareerCard({
       {/* Coverage, wage, and outlook */}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg bg-muted p-3">
-          <p className="text-xs text-muted-foreground">Career Skill Coverage</p>
+          <p className="text-xs text-foreground/70">Career Skill Coverage</p>
           <p className="mt-1 text-xl font-bold">
             {formatPercentage(career.careerSkillCoverage)}
           </p>
         </div>
 
         <div className="rounded-lg bg-muted p-3">
-          <p className="text-xs text-muted-foreground">User Skill Coverage</p>
+          <p className="text-xs text-foreground/70">User Skill Coverage</p>
           <p className="mt-1 text-xl font-bold">
             {formatPercentage(career.userSkillCoverage)}
           </p>
         </div>
 
         <div className="rounded-lg bg-muted p-3">
-          <p className="text-xs text-muted-foreground">Median Wage (CAD)</p>
+          <p className="text-xs text-foreground/70">Median Wage (CAD)</p>
           <p className="mt-1 text-lg font-bold">
             {formatWage(career.medianWage, career.isAnnual)}
           </p>
           {career.wageReferencePeriod && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-foreground/70">
               {career.wageReferencePeriod}
             </p>
           )}
         </div>
 
         <div className="rounded-lg bg-muted p-3">
-          <p className="text-xs text-muted-foreground">Job Outlook</p>
+          <p className="text-xs text-foreground/70">Job Outlook</p>
           <p className="mt-1 text-lg font-bold">
             {career.outlook ?? "Not available"}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-foreground/70">
             {career.outlookRegion ?? "Nova Scotia"}
           </p>
         </div>
@@ -232,7 +241,7 @@ function CareerCard({
           variant="ghost"
           onClick={() => setExpanded((current) => !current)}
           aria-expanded={expanded}
-          className="cursor-pointer border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-pink)] dark:hover:bg-muted dark:hover:text-foreground"
+          className="cursor-pointer border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-yellow)] dark:hover:bg-muted dark:hover:text-foreground"
         >
           {expanded
             ? "Hide All Career Skills ▲"
@@ -266,11 +275,16 @@ export default function CareerResults({
   // The slider value while the panel is open. Only Save copies it into alpha.
   const [draftAlpha, setDraftAlpha] = useState(DEFAULT_ALPHA);
   const [results, setResults] = useState<CareerMatch[]>([]);
+  // The saved picks ranked against the fresh matches (they don't affect the
+  // ranking itself); picks inside the visible window render inline instead.
+  const [pinned, setPinned] = useState<PinnedCareerMatch[]>([]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
+  // Bumped by "Try again" to re-run the match request.
+  const [attempt, setAttempt] = useState(0);
   // The user's Top 3 picks, in the order they were checked. Starts from what
   // was saved before (older saves only had one pick).
   const [topCareerCodes, setTopCareerCodes] = useState<string[]>(
@@ -280,10 +294,10 @@ export default function CareerResults({
   );
 
   const requestNumber = useRef(0);
-  // Picking a career should not reload the matches. The next slider/show-more
-  // request reads the latest #1 pick from this ref, so the API keeps it in
-  // the results even if it is ranked lower than the top 10.
-  const firstPickRef = useRef<string | null>(topCareerCodes[0] ?? null);
+  // The picks ride along with every request so the API can rank them. Kept
+  // in a ref because picking a career must not reload the matches; the next
+  // slider/show-more request reads the latest picks from this ref.
+  const picksRef = useRef<string[]>(topCareerCodes);
 
   const skills = selectedSkills;
   // Keyed on this string in the refetch effect: journey-state writes recreate
@@ -313,7 +327,8 @@ export default function CareerResults({
             skills,
             alpha,
             limit: visibleCount,
-            selectedCareerCode: firstPickRef.current ?? undefined,
+            pinnedCareerCodes:
+              picksRef.current.length > 0 ? [...picksRef.current] : undefined,
           }),
           signal: controller.signal,
         });
@@ -328,15 +343,28 @@ export default function CareerResults({
 
         setResults(data.results);
         setHasMore(Boolean(data.hasMore));
+        setPinned(data.pinned ?? []);
         // Persisted for /updated-pathways (projection) and /next-step
         // (POST /api/steps). The fetch effect is keyed on skillsKey/alpha,
-        // so the journey-state write can't re-trigger it.
-        saveMatches(data.results);
+        // so the journey-state write can't re-trigger it. The window now
+        // stays at the requested page size, so the pinned picks are merged
+        // back in: /next-step's request builder requires the #1 pick to be
+        // in the saved matches.
+        const pinnedMatches = (data.pinned ?? []).flatMap((entry) =>
+          entry.career && !data.results.some((r) => r.code === entry.code)
+            ? [entry.career]
+            : [],
+        );
+        saveMatches([...data.results, ...pinnedMatches]);
       } catch (err) {
         if (controller.signal.aborted) return;
         if (currentRequest !== requestNumber.current) return;
 
-        setError(err instanceof Error ? err.message : "Unexpected error");
+        // A plain-language message for the user; the technical detail
+        // stays in the console. The previous results and pins stay on
+        // screen so the page doesn't go blank.
+        console.error("Career matching failed:", err);
+        setError("We couldn't load your career matches. Check your internet connection, then try again.");
       } finally {
         if (
           !controller.signal.aborted &&
@@ -356,7 +384,7 @@ export default function CareerResults({
     // Keyed on skillsKey instead of skills (the string is content-stable;
     // see its declaration above).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [skillsKey, alpha, visibleCount]);
+  }, [skillsKey, alpha, visibleCount, attempt]);
 
   // Check or uncheck a career. Checking adds it to the end of the Top 3 list;
   // unchecking removes it, and the other picks move up a number.
@@ -367,7 +395,10 @@ export default function CareerResults({
         ? [...topCareerCodes, code]
         : topCareerCodes; // already 3 picks: ignore the click
 
-    firstPickRef.current = next[0] ?? null;
+    // Picking a career does not reload the matches; the next refetch
+    // (slider, show-more, skills change) reads the latest picks from this
+    // ref and from the refetch's pinnedCareerCodes.
+    picksRef.current = next;
     saveTopCareers(next);
     setTopCareerCodes(next);
   }
@@ -401,15 +432,27 @@ export default function CareerResults({
     setShowWeights(false);
   }
 
-  // A picked career's title: from the results on screen, or from the saved
-  // matches if it has dropped out of the list after changing weights.
+  // A picked career's title: from the results on screen, from the pinned
+  // saved picks, or from the saved matches if it has dropped out of the list
+  // after changing weights.
   function titleFor(code: string): string {
     return (
       results.find((item) => item.code === code)?.title ??
+      pinned.find((item) => item.code === code)?.career?.title ??
       journey.savedMatches?.find((item) => item.code === code)?.title ??
       `NOC ${code}`
     );
   }
+
+  // Saved picks still ranking below the visible window (or whose codes have
+  // left the dataset). Picks that rank inside the window render inline with
+  // the rest, so they aren't shown twice; removing a pick hides its pin at
+  // once because the filter checks the (just-updated) picks list.
+  const visiblePinned = pinned.filter(
+    (entry) =>
+      topCareerCodes.includes(entry.code) &&
+      !results.some((career) => career.code === entry.code),
+  );
 
   // Checked before the loading state: with no skills the fetch effect bails
   // out early (loading stays true), and this must win instead.
@@ -418,12 +461,12 @@ export default function CareerResults({
       <section className="rounded-xl border border-border bg-white p-6 text-foreground dark:bg-[var(--dm-card-grey)]">
         <h2 className="text-xl font-semibold">No Skills Selected</h2>
 
-        <p className="mt-2 text-muted-foreground">
-          Please select your skills on the Skills page.
+        <p className="mt-2 text-foreground/70">
+          Please select your skills on the Personal Info page.
         </p>
 
-        <Button className="mt-4" onClick={() => router.push("/skills")}>
-          Go to Skills
+        <Button className="mt-4" onClick={() => router.push("/profile")}>
+        Go to Personal Info
         </Button>
       </section>
     );
@@ -432,7 +475,7 @@ export default function CareerResults({
   // Show a loading message while career matches are being fetched.
   if (loading) {
     return (
-      <p className="py-10 text-center text-muted-foreground">
+      <p className="py-10 text-center text-foreground/70">
         Loading your career profile...
       </p>
     );
@@ -440,17 +483,15 @@ export default function CareerResults({
 
   return (
     <section className="space-y-6 pb-48">
-      {/* Top 3 bar: always at the bottom of the screen */}
-      <div className="fixed bottom-4 left-1/2 z-40 w-[min(56rem,calc(100vw-2rem))] -translate-x-1/2 rounded-xl border-2 border-green-700 bg-white p-4 text-foreground shadow-xl dark:border-green-400 dark:bg-[var(--dm-card-grey)] sm:bottom-6">
+      {/* Top 3 bar: always at the bottom of the screen. Centered over the
+          content column: from md the 16rem sidebar is on the left, so the
+          center moves 8rem right and the bar gives that width plus a 2rem
+          gutter up, or its left edge slides under the aside. */}
+      <div className="fixed bottom-4 left-1/2 z-40 w-[min(56rem,calc(100vw-2rem))] -translate-x-1/2 rounded-xl border-2 border-green-700 bg-white p-4 text-foreground shadow-xl dark:border-green-400 dark:bg-[var(--dm-card-grey)] sm:bottom-6 md:left-[calc(50%+8rem)] md:w-[min(56rem,calc(100vw-18rem))]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-bold">
-              Your Top {MAX_TOP_CAREERS} Career Choices ({topCareerCodes.length}/
-              {MAX_TOP_CAREERS})
-            </p>
-
+          <div className="min-w-0 flex-1">
             {topCareerCodes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-foreground/70">
                 Check the box on up to {MAX_TOP_CAREERS} careers. We recommend
                 picking {MAX_TOP_CAREERS}.
               </p>
@@ -468,7 +509,14 @@ export default function CareerResults({
                           .getElementById(`career-${code}`)
                           ?.scrollIntoView({ behavior: "smooth", block: "start" })
                       }
-                      className="cursor-pointer hover:underline"
+                      className="min-h-11 cursor-pointer text-left hover:underline"
+                      // Making the button only show up to 20 characters so the box isn't so big on the page
+                      style={{
+                        maxWidth: '22ch', // Approx. 20 characters wide
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
                     >
                       #{index + 1} {titleFor(code)}
                     </button>
@@ -476,9 +524,9 @@ export default function CareerResults({
                       type="button"
                       onClick={() => togglePick(code)}
                       aria-label={`Remove ${titleFor(code)} from my Top ${MAX_TOP_CAREERS}`}
-                      className="cursor-pointer font-bold hover:text-red-700"
+                      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full font-bold hover:text-red-700"
                     >
-                      ✕
+                      <span aria-hidden="true">✕</span>
                     </button>
                   </li>
                 ))}
@@ -486,28 +534,36 @@ export default function CareerResults({
             )}
           </div>
 
-          <Button
-            type="button"
-            size="lg"
-            disabled={topCareerCodes.length === 0}
-            onClick={continueWithCareers}
-            className="cursor-pointer"
-          >
-            Continue →
-          </Button>
+          <div className="flex w-full items-center justify-between">
+              <div className="min-w-0">
+                <p className="font-bold">
+                  Your Top {MAX_TOP_CAREERS} Career Choices ({topCareerCodes.length}/
+                  {MAX_TOP_CAREERS})
+                </p>
+              </div>
+                <Button
+                  type="button"
+                  size="lg"
+                  disabled={topCareerCodes.length === 0}
+                  onClick={continueWithCareers}
+                  className="cursor-pointer"
+                >
+                  Continue →
+                </Button>
+            </div>
         </div>
       </div>
       {/* Page heading */}
       <div>
         <h1 className="text-3xl font-bold">Career Matching Results</h1>
 
-        <p className="mt-2 text-muted-foreground">
+        <p className="mt-2 text-foreground/70">
           Explore your top career matches and check the box on up to{" "}
           {MAX_TOP_CAREERS} careers that interest you most.
         </p>
 
         <div className="mt-3">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-foreground/70">
             Your selected skills: {skills.length}
           </p>
 
@@ -528,8 +584,8 @@ export default function CareerResults({
           <Button
             type="button"
             variant="ghost"
-            className="border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-pink)] dark:hover:bg-muted dark:hover:text-foreground"
-            onClick={() => router.push("/skills")}
+            className="border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-yellow)] dark:hover:bg-muted dark:hover:text-foreground"
+            onClick={() => router.push("/profile")}
           >
             Edit My Skills
           </Button>
@@ -540,7 +596,8 @@ export default function CareerResults({
             aria-expanded={showWeights}
             aria-controls="matching-weights-panel"
             onClick={showWeights ? cancelWeights : openWeights}
-            className="cursor-pointer border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-pink)] dark:hover:bg-muted dark:hover:text-foreground"
+            // Wraps at 320px instead of pushing the page sideways.
+            className="h-auto min-h-8 max-w-full whitespace-normal text-left cursor-pointer border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-yellow)] dark:hover:bg-muted dark:hover:text-foreground"
           >
             <SlidersHorizontal className="h-4 w-4" />
             Adjust Matching Weights ({Math.round(alpha * 100)}% /{" "}
@@ -555,12 +612,12 @@ export default function CareerResults({
           id="matching-weights-panel"
           className="rounded-2xl border-2 border-primary/60 bg-muted p-6 shadow-md dark:border-[var(--dm-brand-pink)]"
         >
-          <h2 className="flex items-center gap-2 text-2xl font-bold text-primary dark:text-[var(--dm-brand-pink)]">
+          <h2 className="flex items-center gap-2 text-2xl font-bold text-primary dark:text-[var(--dm-brand-yellow)]">
             <SlidersHorizontal className="h-6 w-6" />
             Adjust Matching Weights
           </h2>
 
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-foreground/70">
             Career coverage measures how many career skills you have. User
             coverage measures how many of your selected skills apply.
           </p>
@@ -579,10 +636,10 @@ export default function CareerResults({
             value={Math.round(draftAlpha * 100)}
             onChange={(event) => setDraftAlpha(Number(event.target.value) / 100)}
             aria-label="Career coverage weight"
-            className="mt-4 w-full cursor-pointer accent-primary dark:accent-[var(--dm-brand-pink)]"
+            className="mt-4 w-full cursor-pointer accent-primary dark:accent-[var(--dm-brand-yellow)]"
           />
 
-          <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+          <div className="mt-1 flex justify-between text-xs text-foreground/70">
             <span>Focus on your skills</span>
             <span>Focus on career skills</span>
           </div>
@@ -595,12 +652,12 @@ export default function CareerResults({
           <button
             type="button"
             onClick={() => setDraftAlpha(DEFAULT_ALPHA)}
-            className="mt-3 cursor-pointer text-sm font-semibold text-primary hover:underline dark:text-[var(--dm-brand-pink)]"
+            className="mt-3 cursor-pointer text-sm font-semibold text-primary hover:underline dark:text-[var(--dm-brand-yellow)]"
           >
             <span aria-hidden="true">↺</span> Reset to 30% / 70%
           </button>
 
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-2 text-xs text-foreground/70">
             Match scores measure skill overlap, not the probability of getting a
             job.
           </p>
@@ -615,7 +672,7 @@ export default function CareerResults({
               type="button"
               variant="ghost"
               onClick={cancelWeights}
-              className="cursor-pointer border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-pink)] dark:hover:bg-muted dark:hover:text-foreground"
+              className="cursor-pointer border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-yellow)] dark:hover:bg-muted dark:hover:text-foreground"
             >
               Cancel
             </Button>
@@ -631,12 +688,80 @@ export default function CareerResults({
       )}
 
       {error && (
-        <p
+        <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-700 dark:bg-red-950/40 dark:text-red-200"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-700 dark:bg-red-950/40 dark:text-red-200"
         >
-          {error}
-        </p>
+          <p>{error}</p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setAttempt((n) => n + 1)}
+            className="min-h-11 cursor-pointer px-4"
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {/* Saved picks carried over from an earlier search: under the current
+          skills/weights their ranks fall below the visible window (or their
+          codes have left the dataset), so they're pinned here instead of the
+          window growing to reach them. */}
+      {visiblePinned.length > 0 && (
+        <div className="space-y-4 rounded-xl border border-dashed border-border bg-muted/40 p-4 sm:p-5">
+          <div>
+            <h2 className="text-xl font-semibold">Your Saved Picks</h2>
+            <p className="mt-1 text-sm text-foreground/70">
+              Picked during an earlier search. They don&apos;t rank near the
+              top with your current skills, but they stay pinned here until
+              you remove them.
+            </p>
+          </div>
+
+          {visiblePinned.map((entry) =>
+            entry.career ? (
+              <CareerCard
+                key={entry.code}
+                career={entry.career}
+                rank={entry.rank ?? 0}
+                pickNumber={topCareerCodes.indexOf(entry.code) + 1}
+                canPickMore={topCareerCodes.length < MAX_TOP_CAREERS}
+                onTogglePick={togglePick}
+                pinLine={
+                  entry.rank === null
+                    ? "Your saved pick · No longer in your top 10"
+                    : `Your saved pick · Ranked #${entry.rank} with your current skills`
+                }
+              />
+            ) : (
+              <article
+                key={entry.code}
+                id={`career-${entry.code}`}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-white p-4 text-foreground dark:bg-[var(--dm-card-grey)]"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-primary dark:text-[var(--dm-brand-yellow)]">
+                    Your saved pick · No longer in your top 10
+                  </p>
+                  <p className="mt-1 font-bold">{titleFor(entry.code)}</p>
+                  <p className="mt-1 text-sm text-foreground/70">
+                    NOC: {entry.code}
+                  </p>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => togglePick(entry.code)}
+                  className="cursor-pointer border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-yellow)] dark:hover:bg-muted dark:hover:text-foreground"
+                >
+                  Remove from Top {MAX_TOP_CAREERS}
+                </Button>
+              </article>
+            ),
+          )}
+        </div>
       )}
 
       {/* Career cards */}
@@ -646,7 +771,7 @@ export default function CareerResults({
         </h2>
 
         {results.length === 0 && !updating && (
-          <p className="text-muted-foreground">
+          <p className="text-foreground/70">
             No matching occupations were found.
           </p>
         )}
@@ -673,18 +798,15 @@ export default function CareerResults({
               size="lg"
               variant="ghost"
               disabled={updating || visibleCount >= MAX_RESULTS}
+              // The window is exactly the requested page size now (the saved
+              // picks are pinned, not folded into the results), so paging
+              // ahead is a plain increment.
               onClick={() =>
-                setVisibleCount(
-                  Math.min(
-                    Math.max(
-                      visibleCount,
-                      Math.ceil(results.length / PAGE_SIZE) * PAGE_SIZE,
-                    ) + PAGE_SIZE,
-                    MAX_RESULTS,
-                  ),
+                setVisibleCount((count) =>
+                  Math.min(count + PAGE_SIZE, MAX_RESULTS),
                 )
               }
-              className="cursor-pointer border border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-pink)] dark:hover:bg-muted dark:hover:text-foreground"
+              className="cursor-pointer border border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-yellow)] dark:hover:bg-muted dark:hover:text-foreground"
             >
               {updating ? "Loading more careers..." : "Show 10 More Careers"}
             </Button>
@@ -696,7 +818,7 @@ export default function CareerResults({
         <Button
           type="button"
           variant="ghost"
-          className="border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-pink)] dark:hover:bg-muted dark:hover:text-foreground"
+          className="border-border bg-white text-primary hover:bg-muted hover:text-primary dark:bg-[var(--dm-card-grey)] dark:text-[var(--dm-brand-yellow)] dark:hover:bg-muted dark:hover:text-foreground"
           onClick={() =>
             window.scrollTo({
               top: 0,
